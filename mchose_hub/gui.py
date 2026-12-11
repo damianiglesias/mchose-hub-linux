@@ -661,7 +661,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._list.connect("row-selected", self._on_row_selected)
 
         # Admin panel navigation entry
-        admin_row = Adw.ActionRow(label="Panel de administración")
+        admin_row = Adw.ActionRow(title="Panel de administración")
         admin_row.set_activatable(True)
         admin_row.connect("activated", lambda _r: self._show_admin_panel())
         self._list.append(admin_row)
@@ -873,7 +873,7 @@ class AdminView(Adw.PreferencesPage):
         box.append(Adw.PreferencesGroup(title="Gestión de Perfiles"))
 
         # Botón para recargar perfiles desde disco
-        row = Adw.ActionRow(label="Recargar perfiles")
+        row = Adw.ActionRow(title="Recargar perfiles")
         row.set_activatable(True)
         row.connect("activated", self._on_reload_profiles)
         box.append(row)
@@ -881,7 +881,7 @@ class AdminView(Adw.PreferencesPage):
         # Estado de errores de perfil
         if errors:
             error_row = Adw.PreferencesGroup()
-            error_row.add(Adw.ActionRow(label=f"Errores en {len(errors)} perfil(es)")
+            error_row.add(Adw.ActionRow(title=f"Errores en {len(errors)} perfil(es)")
                          .set_tooltip_text("Ejecuta «mchose-hub validate» para ver detalles")
                          )
             box.append(error_row)
@@ -899,13 +899,13 @@ class AdminView(Adw.PreferencesPage):
         sys_group.add(self._show_all_switch)
 
         # Estado del CLI backend
-        cli_row = Adw.ActionRow(label="CLI mchose-linux")
+        cli_row = Adw.ActionRow(title="CLI mchose-linux")
         cli_suffix = Adw.SwitchRow(title=self._cli_available, subtitle="Usar cuando esté disponible")
         self._cli_available_label = cli_suffix
         sys_group.add(cli_row)
 
         # Estado del monitor de hotplug
-        monitor_row = Adw.ActionRow(label="Monitor de hotplug")
+        monitor_row = Adw.ActionRow(title="Monitor de hotplug")
         monitor_row.set_subtitle("Escucha eventos de conexión/desconexión")
         sys_group.add(monitor_row)
 
@@ -923,7 +923,7 @@ class AdminView(Adw.PreferencesPage):
         # Información sobre batería y polling
         battery_group = Adw.PreferencesGroup(title="Monitoreo")
 
-        poll_row = Adw.ActionRow(label="Polling de batería")
+        poll_row = Adw.ActionRow(title="Polling de batería")
         poll_row.set_subtitle("Actualización periódica del estado de carga")
         battery_group.add(poll_row)
 
