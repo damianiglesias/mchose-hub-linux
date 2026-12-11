@@ -900,7 +900,10 @@ class AdminView(Adw.PreferencesPage):
 
         # Estado del CLI backend
         cli_row = Adw.ActionRow(title="CLI mchose-linux")
-        cli_suffix = Adw.SwitchRow(title=self._cli_available, subtitle="Usar cuando esté disponible")
+        cli_suffix = Adw.SwitchRow(
+            title="CLI mchose-linux" if self._cli_available else "Sin CLI",
+            subtitle="Usar cuando esté disponible"
+)
         self._cli_available_label = cli_suffix
         sys_group.add(cli_row)
 
