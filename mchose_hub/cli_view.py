@@ -28,7 +28,7 @@ from .cli_backend import MchoseCliBackend, MchoseCliError, MchoseCliNotFound, Mo
 
 log = logging.getLogger(__name__)
 
-RATE_OPTIONS = [125, 500, 1000, 2000, 4000, 8000]
+RATE_OPTIONS = [125, 500, 1000, 2000, 4000, 8000, 16000, 32000]  # Hz (polling rate)
 NUM_STAGES = 6
 
 
