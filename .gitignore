@@ -5,3 +5,4 @@ target/
 protocol/mhub-bundle/
 protocol/tools/node_modules/
 protocol/tools/package-lock.json
+.aider*

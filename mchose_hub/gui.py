@@ -659,6 +659,13 @@ class MainWindow(Adw.ApplicationWindow):
         self._list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self._list.add_css_class("navigation-sidebar")
         self._list.connect("row-selected", self._on_row_selected)
+
+        # Admin panel navigation entry
+        admin_row = Adw.ActionRow(label="Panel de administración")
+        admin_row.set_activatable(True)
+        admin_row.connect("activated", lambda _r: self._show_admin_panel())
+        self._list.append(admin_row)
+
         sidebar = Gtk.ScrolledWindow(
             child=self._list,
             hscrollbar_policy=Gtk.PolicyType.NEVER,
@@ -677,6 +684,10 @@ class MainWindow(Adw.ApplicationWindow):
             ),
             "empty"
         )
+
+        # Admin panel entry point
+        admin_view = AdminView(app, backend, profiles, errors, demo, parent_window=self)
+        self._stack.add_named(admin_view, "admin")
 
         body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True)
         body.append(sidebar)
@@ -817,6 +828,148 @@ class MainWindow(Adw.ApplicationWindow):
             view.shutdown()
         return False
 
+    def _show_admin_panel(self) -> None:
+        """Mostrar/ocultar el panel de administración."""
+        current = self._stack.get_visible_child_name()
+        if current == "admin":
+            self._stack.set_visible_child_name("empty")
+        else:
+            self._stack.set_visible_child_name("admin")
+
+    def _on_close(self, _win: Gtk.Window) -> bool:
+        """Cerrar la ventana y limpiar recursos."""
+        self._monitor.stop()
+        self._worker.shutdown()
+        for view in self._views.values():
+            view.shutdown()
+        return False
+
+
+# ============================================================================
+
+# ============================================================================
+# Vista de administración (panel admin)
+# ============================================================================
+class AdminView(Adw.PreferencesPage):
+    """Panel de administración para gestión de perfiles y configuración del sistema."""
+
+    def __init__(self, app: Adw.Application, backend: HidBackend,
+                 profiles: list, errors: List[str], demo: bool,
+                 parent_window: Optional[MainWindow] = None) -> None:
+        super().__init__()
+        self._app = app
+        self._backend = backend
+        self._profiles = profiles
+        self._demo = demo
+        self._parent_window = parent_window
+        self._show_all = False
+
+        # Detectar si el CLI está disponible UNA sola vez
+        from .cli_backend import MchoseCliBackend
+        self._cli_available = MchoseCliBackend.is_available()
+
+        # Sección de gestión de perfiles
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.append(Adw.PreferencesGroup(title="Gestión de Perfiles"))
+
+        # Botón para recargar perfiles desde disco
+        row = Adw.ActionRow(label="Recargar perfiles")
+        row.set_activatable(True)
+        row.connect("activated", self._on_reload_profiles)
+        box.append(row)
+
+        # Estado de errores de perfil
+        if errors:
+            error_row = Adw.PreferencesGroup()
+            error_row.add(Adw.ActionRow(label=f"Errores en {len(errors)} perfil(es)")
+                         .set_tooltip_text("Ejecuta «mchose-hub validate» para ver detalles")
+                         )
+            box.append(error_row)
+
+        # Sección de configuración del sistema
+        sys_group = Adw.PreferencesGroup(title="Configuración del Sistema")
+
+        # Mostrar todos los dispositivos HID (incluyendo no-MCHOSE)
+        self._show_all_switch = Adw.SwitchRow(
+            title="Mostrar todos los dispositivos HID",
+            subtitle="Incluye dispositivos que no son MCHOSE"
+        )
+        self._show_all_switch.set_active(False)
+        self._show_all_switch.connect("notify::active", self._on_show_all_changed)
+        sys_group.add(self._show_all_switch)
+
+        # Estado del CLI backend
+        cli_row = Adw.ActionRow(label="CLI mchose-linux")
+        cli_suffix = Adw.SwitchRow(title=self._cli_available, subtitle="Usar cuando esté disponible")
+        self._cli_available_label = cli_suffix
+        sys_group.add(cli_row)
+
+        # Estado del monitor de hotplug
+        monitor_row = Adw.ActionRow(label="Monitor de hotplug")
+        monitor_row.set_subtitle("Escucha eventos de conexión/desconexión")
+        sys_group.add(monitor_row)
+
+        # Información sobre udev rules
+        udev_info = Adw.ExpanderRow(
+            title="Reglas udev",
+            subtitle="Gestión de permisos para acceso HID"
+        )
+        self._udev_rules_text = Gtk.Label()
+        self._update_udev_status()
+        udev_info.add_suffix(Gtk.Image.new_from_icon_name("pan-down-symbolic"))
+        udev_info.connect("expand", lambda _e, row: self._toggle_udev_details(row))
+        box.append(udev_info)
+
+        # Información sobre batería y polling
+        battery_group = Adw.PreferencesGroup(title="Monitoreo")
+
+        poll_row = Adw.ActionRow(label="Polling de batería")
+        poll_row.set_subtitle("Actualización periódica del estado de carga")
+        battery_group.add(poll_row)
+
+        box.append(sys_group)
+        box.append(battery_group)
+        self.set_child(box)
+
+
+    def _update_udev_status(self) -> None:
+        """Actualizar el estado de las reglas udev."""
+        rules_path = Path("/etc/udev/rules.d/99-mchose-hub.rules")
+        if rules_path.exists():
+            self._udev_rules_text.set_markup(
+                f"✓ Reglas instaladas en <tt>{rules_path}</tt>\n\n"
+                "Los dispositivos MCHOSE deberían tener permisos de lectura/escritura."
+            )
+        else:
+            self._udev_rules_text.set_markup(
+                "⚠ Las reglas udev no están instaladas.\n\n"
+                "Ejecuta <b>mchose-hub udev --install</b> como root para habilitar el acceso HID."
+            )
+
+    def _toggle_udev_details(self, expander: Adw.ExpanderRow) -> None:
+        """Mostrar/ocultar detalles de las reglas udev."""
+        is_expanded = expander.get_expanded()
+        icon_name = "pan-down-symbolic" if is_expanded else "pan-up-symbolic"
+        expander.set_suffix(Gtk.Image.new_from_icon_name(icon_name))
+
+    def _on_reload_profiles(self, _button: Gtk.Button) -> None:
+        """Recargar perfiles desde el sistema de archivos."""
+        from .profile import load_profiles
+        self._profiles, errors = load_profiles(include_disabled=self._demo)
+        if errors:
+            self.toast(f"{len(errors)} perfil(es) con errores")
+        else:
+            self.toast("Perfiles recargados correctamente")
+
+    def _on_show_all_changed(self, switch: Adw.SwitchRow) -> None:
+        """Cambiar el modo de visualización (solo MCHOSE o todos los HID)."""
+        self._show_all = switch.get_active()
+
+    def toast(self, message: str) -> None:
+        """Mostrar un toast notification delegando al MainWindow."""
+        if hasattr(self, '_parent_window'):
+            GLib.idle_add(self._parent_window.toast, message)
+
 
 # ============================================================================
 # Ventana de error (si falta GTK4/libadwaita)
@@ -862,6 +1015,7 @@ class HubApp(Adw.Application):
             else:
                 profiles, errors = load_profiles(include_disabled=self._demo)
                 win = MainWindow(self, backend, profiles, errors, self._demo)
+
         win.present()
 
 
