@@ -27,6 +27,7 @@ import subprocess
 import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 log = logging.getLogger(__name__)
@@ -63,7 +64,16 @@ def _run(*args: str, timeout: int = 10, _retry: bool = True) -> str:
 def _run_locked(*args: str, timeout: int = 10, _retry: bool = True) -> str:
     """Implementación interna (ya dentro del lock)."""
     binary = shutil.which(MCHOSE_BINARY)
-    if binary is None:
+    if not binary:
+        # Fallback to explicit paths (mchose-linux often installs to ~/.local/bin or ~/bin)
+        for path in ["~/.local/bin", "~/bin"]:
+            full_path = Path(path).expanduser() / MCHOSE_BINARY
+            if full_path.exists():
+                binary = str(full_path)
+                log.debug(f"Found {MCHOSE_BINARY} at {full_path}")
+                break
+    
+    if not binary:
         raise MchoseCliNotFound(
             f"No se encuentra '{MCHOSE_BINARY}' en $PATH.\n"
             f"Instala alexfrih/mchose-linux y asegúrate de que "
@@ -227,7 +237,17 @@ class MchoseCliBackend:
     # -- disponibilidad ------------------------------------------------------
     @staticmethod
     def is_available() -> bool:
-        return shutil.which(MCHOSE_BINARY) is not None
+        # Check PATH first, then common installation locations
+        binary = shutil.which(MCHOSE_BINARY)
+        if binary:
+            return True
+        # Fallback to explicit paths (mchose-linux often installs to ~/.local/bin or ~/bin)
+        for path in ["~/.local/bin", "~/bin"]:
+            full_path = Path(path).expanduser() / MCHOSE_BINARY
+            if full_path.exists():
+                log.debug(f"Found {MCHOSE_BINARY} at {full_path}")
+                return True
+        return False
 
     # -- lectura del estado completo -----------------------------------------
     def get_state(self) -> MouseState:
