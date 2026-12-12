@@ -18,6 +18,7 @@ import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import gi
@@ -687,8 +688,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Admin panel entry point
         admin_view = AdminView(app, backend, profiles, errors, demo, parent_window=self)
-        self._stack.add_named(admin_view, "admin")
-
+        # Don't add admin_view yet - will be added dynamically when needed
+        
         body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, vexpand=True)
         body.append(sidebar)
         body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
@@ -850,13 +851,14 @@ class MainWindow(Adw.ApplicationWindow):
 # ============================================================================
 # Vista de administración (panel admin)
 # ============================================================================
-class AdminView(Adw.PreferencesPage):
+class AdminView(Adw.PreferencesWindow):
     """Panel de administración para gestión de perfiles y configuración del sistema."""
 
     def __init__(self, app: Adw.Application, backend: HidBackend,
                  profiles: list, errors: List[str], demo: bool,
                  parent_window: Optional[MainWindow] = None) -> None:
         super().__init__()
+        self.set_default_size(600, 800)
         self._app = app
         self._backend = backend
         self._profiles = profiles
@@ -868,25 +870,24 @@ class AdminView(Adw.PreferencesPage):
         from .cli_backend import MchoseCliBackend
         self._cli_available = MchoseCliBackend.is_available()
 
-        # Sección de gestión de perfiles
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        box.append(Adw.PreferencesGroup(title="Gestión de Perfiles"))
+        # Sección de gestión de perfiles - use PreferencesGroup as container
+        group1 = Adw.PreferencesGroup(title="Gestión de Perfiles")
 
         # Botón para recargar perfiles desde disco
         row = Adw.ActionRow(title="Recargar perfiles")
         row.set_activatable(True)
         row.connect("activated", self._on_reload_profiles)
-        box.append(row)
+        group1.add(row)
 
         # Estado de errores de perfil
         if errors:
-            error_row = Adw.PreferencesGroup()
-            error_row.add(Adw.ActionRow(title=f"Errores en {len(errors)} perfil(es)")
-                         .set_tooltip_text("Ejecuta «mchose-hub validate» para ver detalles")
-                         )
-            box.append(error_row)
+            error_group = Adw.PreferencesGroup()
+            error_row = Adw.ActionRow(title=f"Errores en {len(errors)} perfil(es)")
+            error_row.set_tooltip_text("Ejecuta «mchose-hub validate» para ver detalles")
+            error_group.add(error_row)
+            group1.add(error_group)
 
-        # Sección de configuración del sistema
+        # Sección de configuración del sistema - use PreferencesGroup as container
         sys_group = Adw.PreferencesGroup(title="Configuración del Sistema")
 
         # Mostrar todos los dispositivos HID (incluyendo no-MCHOSE)
@@ -903,7 +904,7 @@ class AdminView(Adw.PreferencesPage):
         cli_suffix = Adw.SwitchRow(
             title="CLI mchose-linux" if self._cli_available else "Sin CLI",
             subtitle="Usar cuando esté disponible"
-)
+        )
         self._cli_available_label = cli_suffix
         sys_group.add(cli_row)
 
@@ -912,7 +913,7 @@ class AdminView(Adw.PreferencesPage):
         monitor_row.set_subtitle("Escucha eventos de conexión/desconexión")
         sys_group.add(monitor_row)
 
-        # Información sobre udev rules
+        # Información sobre udev rules - use GTK4 notify API for expand state
         udev_info = Adw.ExpanderRow(
             title="Reglas udev",
             subtitle="Gestión de permisos para acceso HID"
@@ -920,19 +921,23 @@ class AdminView(Adw.PreferencesPage):
         self._udev_rules_text = Gtk.Label()
         self._update_udev_status()
         udev_info.add_suffix(Gtk.Image.new_from_icon_name("pan-down-symbolic"))
-        udev_info.connect("expand", lambda _e, row: self._toggle_udev_details(row))
-        box.append(udev_info)
+        # Use GTK4 notify API instead of deprecated "expand" signal
+        udev_info.connect("notify::expanded", lambda _e, row: self._toggle_udev_details(row))
+        sys_group.add(udev_info)
 
-        # Información sobre batería y polling
+        # Información sobre batería y polling - use PreferencesGroup as container
         battery_group = Adw.PreferencesGroup(title="Monitoreo")
 
         poll_row = Adw.ActionRow(title="Polling de batería")
         poll_row.set_subtitle("Actualización periódica del estado de carga")
         battery_group.add(poll_row)
 
-        box.append(sys_group)
-        box.append(battery_group)
-        self.set_child(box)
+        # Add all groups to main container and set as child (GTK4 pattern)
+        group1.add(sys_group)
+        if errors:
+            group1.add(error_group)
+        group1.add(battery_group)
+        self.set_child(group1)
 
 
     def _update_udev_status(self) -> None:
@@ -983,15 +988,18 @@ class ErrorWindow(Adw.ApplicationWindow):
             application=app, title="MCHOSE Linux Hub",
             default_width=560, default_height=360
         )
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.append(Adw.HeaderBar())
-        box.append(Adw.StatusPage(
+        
+        # Set header bar directly on window (GTK4 pattern for error windows)
+        self.set_header_bar(Adw.HeaderBar())
+        
+        # Create error status page and set as content directly
+        status_page = Adw.StatusPage(
             icon_name="dialog-error-symbolic",
             title="Falta una dependencia",
             description=message,
             vexpand=True
-        ))
-        self.set_content(box)
+        )
+        self.set_content(status_page)
 
 
 # ============================================================================
@@ -1020,6 +1028,21 @@ class HubApp(Adw.Application):
                 win = MainWindow(self, backend, profiles, errors, self._demo)
 
         win.present()
+        
+        # Load modern UI stylesheet after window is presented (GTK4 pattern)
+        css_path = Path(__file__).parent / "modern_styles.css"
+        if css_path.exists():
+            try:
+                style_context = Gtk.StyleContext.new()
+                provider = Gtk.CssProvider()
+                provider.load_from_path(str(css_path))
+                style_context.add_provider_for_display(
+                    Gdk.Display.get_default(),
+                    provider,
+                    Gtk.STYLE_PRIORITY_USER
+                )
+            except Exception as e:
+                log.debug(f"Failed to load modern styles: {e}")
 
 
 def run(demo: bool = False) -> int:
