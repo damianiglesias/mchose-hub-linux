@@ -1,0 +1,292 @@
+/* Modern UI Stylesheet for MCHOSE Linux Hub */
+* {
+    font-family: 'Inter', 'Cantarell', 'Segoe UI', sans-serif;
+}
+
+window.background {
+    background-color: #1a1b1e;
+}
+
+window.mchose-hub-main-window {
+    background-color: #1a1b1e;
+    border-radius: 8px;
+}
+
+/* Botón DPI pequeño */
+button.dpi-button {
+    min-width: 70px;
+    padding: 6px 12px;
+    font-size: small;
+    border-radius: 4px;
+}
+
+/* Scrollbars modernas */
+scrollbar {
+    background-color: #2d333b;
+    border-radius: 4px;
+}
+
+scrollbar slider {
+    background-color: #4a5568;
+    min-height: 6px;
+    margin: 2px;
+    border-radius: 3px;
+}
+
+scrollbar button:dir(ltr) {
+    margin-left: 2px;
+}
+
+scrollbar button:dir(rtl) {
+    margin-right: 2px;
+}
+
+/* Botones modernos */
+button {
+    background-color: #3182ce;
+    color: white;
+    border: none;
+    font-weight: medium;
+}
+
+button:hover {
+    background-color: #2c5282;
+}
+
+button:active {
+    background-color: #1a4a7a;
+}
+
+/* Etiquetas */
+label {
+    color: #dcdde6;
+}
+
+/* Entradas de texto */
+entry {
+    background-color: #32363f;
+    border: 1px solid #4a5568;
+    color: #dcdde6;
+    border-radius: 4px;
+}
+
+entry:focus {
+    border-color: #3182ce;
+}
+
+/* Listas */
+list {
+    background-color: #1a1b1e;
+    border: none;
+}
+
+treeview {
+    background-color: #1a1b1e;
+    color: #dcdde6;
+}
+
+/* Paneos de árbol */
+expander-button {
+    min-width: 16px;
+    min-height: 16px;
+}
+
+/* Mensajes de estado */
+statusbar {
+    background-color: #2d3748;
+    border-top: 1px solid #4a5568;
+}
+
+/* Ventanas de error */
+dialog.error-window {
+    background-color: #1a1b1e;
+    color: #dcdde6;
+}
+
+dialog.error-window button {
+    background-color: #e53e3e;
+    color: white;
+}
+
+dialog.error-window button:hover {
+    background-color: #c53030;
+}
+
+/* Switches */
+switch {
+    min-width: 48px;
+    min-height: 24px;
+}
+
+switch:checked slider {
+    background-color: #3182ce;
+}
+
+/* Progress bars */
+progressbar trough {
+    background-color: #4a5568;
+}
+
+progressbar progress {
+    background-color: #3182ce;
+}
+
+/* Frames */
+frame {
+    border-radius: 4px;
+}
+
+/* Boxes */
+box {
+    background-color: transparent;
+}
+
+/* Labels de sección */
+label.section-title {
+    font-weight: bold;
+    color: #a0aec0;
+    margin-bottom: 8px;
+}
+
+/* Ajustes de DPI */
+dpi-selector {
+    min-width: 150px;
+}
+
+/* Listas de dispositivos */
+device-list-row {
+    padding: 4px;
+}
+
+device-list-row:selected {
+    background-color: #2d3748;
+}
+
+/* Tooltip */
+tooltip {
+    background-color: #2d3748;
+    color: #dcdde6;
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+
+/* Scrollbar vertical */
+scrollbar.vertical slider {
+    min-width: 6px;
+}
+
+/* Scrollbar horizontal */
+scrollbar.horizontal slider {
+    min-height: 6px;
+}
+
+/* Ajustes de color RGB */
+color-picker-button {
+    border-radius: 4px;
+    padding: 2px 8px;
+}
+
+/* Menús */
+menubar menuitem {
+    background-color: #1a1b1e;
+    color: #dcdde6;
+}
+
+menubar menuitem:hover {
+    background-color: #2d3748;
+}
+
+/* Dialogs */
+dialog {
+    border-radius: 8px;
+}
+
+dialog .dialog-titlebar {
+    background-color: #1a1b1e;
+}
+
+dialog .dialog-content {
+    padding: 16px;
+}
+
+/* Tabs */
+tabview {
+    background-color: #1a1b1e;
+}
+
+tabbar tab:checked {
+    background-color: #2d3748;
+    color: white;
+}
+
+tabbar tab:not(:checked) {
+    color: #a0aec0;
+}
+
+/* TreeView para dispositivos */
+treeview.view:selected {
+    background-color: #2c5282;
+}
+
+/* Ajustes generales de contraste */
+window.background label {
+    color: #dcdde6;
+}
+
+window.background button {
+    min-height: 24px;
+}
+
+window.background entry {
+    min-height: 28px;
+}
+
+/* Botón DPI pequeño - versión alternativa */
+button.dpi-button.small {
+    padding: 4px 8px;
+    font-size: x-small;
+    min-width: 50px;
+}
+
+/* Grid para layouts */
+grid {
+    background-color: transparent;
+}
+
+/* Panes */
+paned {
+    background-color: #2d3748;
+}
+
+paned separator {
+    background-color: #2d3748;
+}
+
+/* Scrollbar en modo dark */
+scrollbar slider:hover {
+    background-color: #6b778c;
+}
+
+scrollbar slider:active {
+    background-color: #90cdf4;
+}
+
+/* Ajustes de DPI selector */
+combo {
+    min-width: 150px;
+    padding: 2px 4px;
+}
+
+combobox button:dir(ltr) {
+    margin-left: -3px;
+}
+
+combobox button:dir(rtl) {
+    margin-right: -3px;
+}
+
+/* Animaciones suaves */
+* {
+    animation-duration: 0.2s;
+    animation-fill-mode: both;
+}

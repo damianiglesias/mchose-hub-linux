@@ -1,0 +1,32 @@
+/* Estilos para el botón de DPI */
+.dpi-btn {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 4px 8px;
+    font-size: small;
+    border-radius: 16px;
+    background-color: #5e9edf;
+    color: white;
+    border: none;
+}
+
+.dpi-btn:hover {
+    background-color: #4a8bd6;
+}
+
+.dpi-btn:active {
+    background-color: #3d7ab8;
+}
+
+/* Estilo para la entrada de DPI */
+.dpi-entry {
+    min-width: 50px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    border: 1px solid #888;
+}
+
+/* Ajustes generales del grupo DPI */
+#dpi-group > .AdwPreferencesGroup {
+    padding-top: 4px;
+}

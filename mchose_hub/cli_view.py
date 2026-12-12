@@ -22,7 +22,7 @@ from typing import Any, Callable, Dict, List, Optional
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk
+    logging.debug(f"Failed to load DPI styles: {e}")
 
 from .cli_backend import MchoseCliBackend, MchoseCliError, MchoseCliNotFound, MouseState
 
@@ -136,7 +136,7 @@ class CliDeviceView(Adw.PreferencesPage):
             self._dpi_rows.append(row)
             row.add_suffix(scale)
             row.add_suffix(dpi_input)
-            apply_button = Gtk.Button(label="Aplicar", valign=Gtk.Align.CENTER)
+            apply_button = Gtk.Button(label="✓"); apply_button.set_halign(Gtk.Align.END)
             apply_button.connect("clicked", partial(self._apply_profile, stage=i))
             row.add_suffix(apply_button)
             self._g_dpi.add(row)
@@ -352,7 +352,7 @@ class CliDeviceView(Adw.PreferencesPage):
         stage = scale._stage_index  # type: ignore[attr-defined]
         dpi = int(round(scale.get_value() / 100)) * 100
         self._building = True
-        self._dpi_inputs[stage].set_value(dpi)
+        self._dpi_inputs[stage].set_text(str(dpi))
         self._building = False
         key = f"dpi{stage}"
         old = self._pending.pop(key, None)
